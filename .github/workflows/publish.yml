@@ -1,0 +1,74 @@
+name: "publish: winget source"
+run-name: "publish: winget source"
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publish.yml
+      - index/**
+      - manifests/**
+      - preview-pro-max-winget.cer
+
+permissions:
+  contents: read
+
+concurrency:
+  group: winget-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: ./index/build.ps1
+        env:
+          WINGET_SOURCE_PFX: ${{ secrets.WINGET_SOURCE_PFX }}
+          WINGET_SOURCE_PASSWORD: ${{ secrets.WINGET_SOURCE_PASSWORD }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: winget-source
+          path: site/
+          if-no-files-found: error
+
+  verify:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: winget-source
+          path: site
+      - run: ./index/test.ps1
+
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: winget-source
+          path: site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/
+      - uses: actions/deploy-pages@v5
+        id: deployment

@@ -1,3 +1,5 @@
+import { mkdir } from "node:fs/promises";
+
 const upstream = "monoterne/PreviewProMax";
 const tag = process.argv[2];
 if (!tag || !/^v\d+\.\d+\.\d+$/.test(tag)) throw new Error("Usage: bun run publish.ts vMAJOR.MINOR.PATCH");
@@ -24,16 +26,38 @@ const installers = await Promise.all(["x64", "arm64"].map(async Architecture => 
   return { Architecture, InstallerUrl, InstallerSha256 };
 }));
 
-const catalog = Bun.file(new URL("./versions.json", import.meta.url));
-const versions: { version: string; installers: typeof installers }[] = await catalog.json();
-const existing = versions.find(entry => entry.version === version);
-if (existing) {
-  if (JSON.stringify(existing.installers) !== JSON.stringify(installers)) {
-    throw new Error(`Installer checksums for published version ${version} changed`);
-  }
+const packageId = "Monoterne.PreviewProMax";
+const manifest = `# yaml-language-server: $schema=https://aka.ms/winget-manifest.singleton.1.6.0.schema.json
+PackageIdentifier: ${packageId}
+PackageVersion: ${version}
+PackageLocale: en-US
+Publisher: monoterne
+PackageName: Preview Pro Max
+PackageUrl: https://github.com/${upstream}
+License: BSD-3-Clause
+LicenseUrl: https://github.com/${upstream}/blob/main/LICENSE
+ShortDescription: A desktop PDF viewer built with Tauri and Mozilla PDF.js.
+Moniker: preview-pro-max
+InstallerType: nullsoft
+Scope: user
+ProductCode: Preview Pro Max
+InstallerSwitches:
+  Silent: /S
+  SilentWithProgress: /P
+Installers:
+${installers.map(({ Architecture, InstallerUrl, InstallerSha256 }) => `- Architecture: ${Architecture}
+  InstallerUrl: ${InstallerUrl}
+  InstallerSha256: ${InstallerSha256}`).join("\n")}
+ManifestType: singleton
+ManifestVersion: 1.6.0
+`;
+
+const directory = new URL(`./manifests/${version}/`, import.meta.url);
+const file = Bun.file(new URL(`${packageId}.yaml`, directory));
+if (await file.exists()) {
+  if (await file.text() !== manifest) throw new Error(`The existing manifest for ${version} differs from the release`);
 } else {
-  versions.push({ version, installers });
-  versions.sort((left, right) => right.version.localeCompare(left.version, "en", { numeric: true }));
-  await Bun.write(catalog, JSON.stringify(versions, null, 2) + "\n");
+  await mkdir(directory, { recursive: true });
+  await Bun.write(file, manifest);
 }
 console.log(`Verified ${version} x64 and ARM64 NSIS installers`);
