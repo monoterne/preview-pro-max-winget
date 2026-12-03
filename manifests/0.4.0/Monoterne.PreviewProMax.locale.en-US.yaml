@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultlocale.1.6.0.schema.json
+PackageIdentifier: Monoterne.PreviewProMax
+PackageVersion: 0.4.0
+PackageLocale: en-US
+Publisher: monoterne
+PackageName: Preview Pro Max
+PackageUrl: https://github.com/monoterne/PreviewProMax
+License: BSD-3-Clause
+LicenseUrl: https://github.com/monoterne/PreviewProMax/blob/main/LICENSE
+ShortDescription: A desktop PDF viewer built with Tauri and Mozilla PDF.js.
+Moniker: preview-pro-max
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

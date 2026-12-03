@@ -27,18 +27,20 @@ const installers = await Promise.all(["x64", "arm64"].map(async Architecture => 
 }));
 
 const packageId = "Monoterne.PreviewProMax";
-const manifest = `# yaml-language-server: $schema=https://aka.ms/winget-manifest.singleton.1.6.0.schema.json
-PackageIdentifier: ${packageId}
+const identity = `PackageIdentifier: ${packageId}
 PackageVersion: ${version}
-PackageLocale: en-US
+`;
+const documents = [
+  ["version", "", "DefaultLocale: en-US"],
+  ["defaultLocale", ".locale.en-US", `PackageLocale: en-US
 Publisher: monoterne
 PackageName: Preview Pro Max
 PackageUrl: https://github.com/${upstream}
 License: BSD-3-Clause
 LicenseUrl: https://github.com/${upstream}/blob/main/LICENSE
 ShortDescription: A desktop PDF viewer built with Tauri and Mozilla PDF.js.
-Moniker: preview-pro-max
-InstallerType: nullsoft
+Moniker: preview-pro-max`],
+  ["installer", ".installer", `InstallerType: nullsoft
 Scope: user
 ProductCode: Preview Pro Max
 InstallerSwitches:
@@ -47,17 +49,22 @@ InstallerSwitches:
 Installers:
 ${installers.map(({ Architecture, InstallerUrl, InstallerSha256 }) => `- Architecture: ${Architecture}
   InstallerUrl: ${InstallerUrl}
-  InstallerSha256: ${InstallerSha256}`).join("\n")}
-ManifestType: singleton
-ManifestVersion: 1.6.0
-`;
+  InstallerSha256: ${InstallerSha256}`).join("\n")}`],
+];
 
 const directory = new URL(`./manifests/${version}/`, import.meta.url);
-const file = Bun.file(new URL(`${packageId}.yaml`, directory));
-if (await file.exists()) {
-  if (await file.text() !== manifest) throw new Error(`The existing manifest for ${version} differs from the release`);
-} else {
-  await mkdir(directory, { recursive: true });
-  await Bun.write(file, manifest);
+await mkdir(directory, { recursive: true });
+for (const [type, suffix, fields] of documents) {
+  const manifest = `# yaml-language-server: $schema=https://aka.ms/winget-manifest.${type.toLowerCase()}.1.6.0.schema.json
+${identity}${fields}
+ManifestType: ${type}
+ManifestVersion: 1.6.0
+`;
+  const file = Bun.file(new URL(`${packageId}${suffix}.yaml`, directory));
+  if (await file.exists()) {
+    if (await file.text() !== manifest) throw new Error(`The existing manifest for ${version} differs from the release`);
+  } else {
+    await Bun.write(file, manifest);
+  }
 }
 console.log(`Verified ${version} x64 and ARM64 NSIS installers`);

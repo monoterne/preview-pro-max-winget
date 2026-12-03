@@ -1,26 +1,6 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.singleton.1.6.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.6.0.schema.json
 PackageIdentifier: Monoterne.PreviewProMax
 PackageVersion: 0.4.0
-PackageLocale: en-US
-Publisher: monoterne
-PackageName: Preview Pro Max
-PackageUrl: https://github.com/monoterne/PreviewProMax
-License: BSD-3-Clause
-LicenseUrl: https://github.com/monoterne/PreviewProMax/blob/main/LICENSE
-ShortDescription: A desktop PDF viewer built with Tauri and Mozilla PDF.js.
-Moniker: preview-pro-max
-InstallerType: nullsoft
-Scope: user
-ProductCode: Preview Pro Max
-InstallerSwitches:
-  Silent: /S
-  SilentWithProgress: /P
-Installers:
-- Architecture: x64
-  InstallerUrl: https://github.com/monoterne/PreviewProMax/releases/download/v0.4.0/Preview_Pro_Max_0.4.0_x64-setup.exe
-  InstallerSha256: a0218111e3c2db58bdf068fdab605165604d8a3cd36ca7938fea795c16b6d597
-- Architecture: arm64
-  InstallerUrl: https://github.com/monoterne/PreviewProMax/releases/download/v0.4.0/Preview_Pro_Max_0.4.0_arm64-setup.exe
-  InstallerSha256: 124171387337d78cbec82835904ad1d2bf3b7a32d3554bf842a3ac0c1c2ffe41
-ManifestType: singleton
+DefaultLocale: en-US
+ManifestType: version
 ManifestVersion: 1.6.0

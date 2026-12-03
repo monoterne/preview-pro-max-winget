@@ -5,9 +5,8 @@ $root = (Resolve-Path "$PSScriptRoot/..").Path
 $stage = Join-Path $env:RUNNER_TEMP 'winget-index'
 $site = Join-Path $root 'site'
 $publicData = Join-Path $stage 'Public'
-New-Item -ItemType Directory -Path $publicData, $site | Out-Null
+New-Item -ItemType Directory -Path $publicData, "$site/manifests" | Out-Null
 Copy-Item "$PSScriptRoot/*.png" $stage
-Copy-Item "$root/manifests" $site -Recurse
 Copy-Item "$root/preview-pro-max-winget.cer" $site
 
 # A rerun publishes the same source version. A later workflow run advances it.
@@ -36,6 +35,11 @@ public static class WinGetIndex {
   public static extern int WinGetSQLiteIndexPrepareForPackaging(IntPtr index);
   [DllImport(@"$dll", ExactSpelling = true)]
   public static extern int WinGetSQLiteIndexClose(IntPtr index);
+  [DllImport(@"$dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+  public static extern int WinGetCreateManifest(string input, out int succeeded, out IntPtr manifest,
+    [MarshalAs(UnmanagedType.BStr)] out string message, string mergedPath, uint options);
+  [DllImport(@"$dll", ExactSpelling = true)]
+  public static extern int WinGetCloseManifest(IntPtr manifest);
 }
 "@
 
@@ -44,11 +48,25 @@ $index = [IntPtr]::Zero
 # WinGet reads the V1 index from source.msix, including clients that try source2.msix first.
 $marshal::ThrowExceptionForHR([WinGetIndex]::WinGetSQLiteIndexCreate("$publicData/index.db", 1, 7, [ref]$index))
 try {
-  $manifests = @(Get-ChildItem "$site/manifests" -Recurse -Filter '*.yaml' -File)
-  if (!$manifests.Count) { throw 'No package manifests found' }
-  foreach ($manifest in $manifests) {
-    $relative = [IO.Path]::GetRelativePath($site, $manifest.FullName).Replace('\', '/')
-    $marshal::ThrowExceptionForHR([WinGetIndex]::WinGetSQLiteIndexAddManifest($index, $manifest.FullName, $relative))
+  $versions = @(Get-ChildItem "$root/manifests" -Directory)
+  if (!$versions.Count) { throw 'No package manifests found' }
+  foreach ($version in $versions) {
+    $relative = "manifests/Monoterne.PreviewProMax-$($version.Name).yaml"
+    $merged = Join-Path $site $relative
+    $manifest = [IntPtr]::Zero
+    $valid = 0
+    [string]$message = ''
+    # Validate the authoring files and emit the merged form used by pre-indexed clients.
+    try {
+      $marshal::ThrowExceptionForHR([WinGetIndex]::WinGetCreateManifest(
+        $version.FullName, [ref]$valid, [ref]$manifest, [ref]$message, $merged, 2))
+      if (!$valid) { throw "Invalid manifest: $message" }
+    } finally {
+      if ($manifest -ne [IntPtr]::Zero) {
+        $marshal::ThrowExceptionForHR([WinGetIndex]::WinGetCloseManifest($manifest))
+      }
+    }
+    $marshal::ThrowExceptionForHR([WinGetIndex]::WinGetSQLiteIndexAddManifest($index, $merged, $relative))
   }
   $marshal::ThrowExceptionForHR([WinGetIndex]::WinGetSQLiteIndexPrepareForPackaging($index))
 } finally {
