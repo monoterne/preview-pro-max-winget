@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
+PackageIdentifier: Monoterne.PreviewProMax
+PackageVersion: 0.4.2
+InstallerType: nullsoft
+Scope: user
+ProductCode: Preview Pro Max
+InstallerSwitches:
+  Silent: /S
+  SilentWithProgress: /P
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/monoterne/PreviewProMax/releases/download/v0.4.2/Preview_Pro_Max_0.4.2_x64-setup.exe
+  InstallerSha256: e5fddd175f93caa71bd58b35b3f671e3006ccffc4da58f48e3d66cf26ccee56e
+- Architecture: arm64
+  InstallerUrl: https://github.com/monoterne/PreviewProMax/releases/download/v0.4.2/Preview_Pro_Max_0.4.2_arm64-setup.exe
+  InstallerSha256: 8c4a07fe4146f653802478099319b6c7ff95527014f4d657be7a02c0e50f9c50
+ManifestType: installer
+ManifestVersion: 1.6.0
