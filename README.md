@@ -22,12 +22,12 @@ Update with `winget upgrade --id Monoterne.PreviewProMax --exact --source previe
 
 ## Publish an update
 
-After publishing the stable GitHub release with both Windows NSIS installers, run the following with Bun and an authenticated GitHub CLI.
+After publishing the stable native GitHub release, run the following with Node.js 24 or later. The release must include the matching `PreviewProMax-source.tar.gz` archive and both Windows NSIS installers from `cargo xtask dist`.
 
 ```sh
-bun run publish.ts vVERSION
+node publish.mjs vVERSION
 ```
 
-The script verifies both release downloads against GitHub's SHA-256 digests and creates a versioned manifest. Commit and push the manifest to `main`. GitHub Actions signs the index, verifies installer selection on Windows x64 and ARM64, and deploys the source to GitHub Pages. Verify the public source with `winget source update --name preview-pro-max` and `winget show --id Monoterne.PreviewProMax --exact --source preview-pro-max --versions`.
+The script uses the public GitHub API and verifies both installer downloads against their SHA-256 digests before writing the versioned manifests. Use a new version for the native release so existing clients can upgrade from 0.4.4. Commit and push the manifests to `main`. GitHub Actions signs the index, verifies installer selection on Windows x64 and ARM64, and deploys the source to GitHub Pages. Verify the public source with `winget source update --name preview-pro-max` and `winget show --id Monoterne.PreviewProMax --exact --source preview-pro-max --versions`.
 
 The publishing workflow uses the repository secrets `WINGET_SOURCE_PFX` and `WINGET_SOURCE_PASSWORD`. Keep the signing certificate and the index package identity consistent across releases so existing clients can verify updates. Pin the public certificate to the published SHA-256 above. The encrypted signing backup is stored on the publisher's Mac in `~/Library/Application Support/Preview Pro Max/WinGet/signing.pfx`. Its password is in the login Keychain under `Preview Pro Max WinGet signing password`, account `monoterne`.
