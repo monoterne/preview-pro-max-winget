@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultlocale.1.6.0.schema.json
+PackageIdentifier: Monoterne.PreviewProMax
+PackageVersion: 0.5.2
+PackageLocale: en-US
+Publisher: monoterne
+PackageName: Preview Pro Max
+PackageUrl: https://github.com/monoterne/PreviewProMax
+License: AGPL-3.0-or-later
+LicenseUrl: https://github.com/monoterne/PreviewProMax/blob/v0.5.2/LICENSE
+ShortDescription: A native desktop PDF viewer built with Rust, GPUI and MuPDF.
+Moniker: preview-pro-max
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0
